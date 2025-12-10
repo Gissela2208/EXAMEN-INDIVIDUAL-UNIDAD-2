@@ -1,0 +1,101 @@
+from django.shortcuts import render, redirect
+from django.http import HttpResponse
+from .models import RegistroCalificacion
+from django.contrib.auth.models import User
+from datetime import datetime
+from django.views.decorators.csrf import csrf_exempt  # <-- AGREGAR ESTO
+
+def listar_calificaciones(request):
+    try:
+        calificaciones = RegistroCalificacion.objects.all()
+        total = calificaciones.count()
+        
+        html = f"""
+        <!DOCTYPE html>
+        <html>
+        <head><title>Calificaciones</title></head>
+        <body>
+            <h1>Calificaciones ({total})</h1>
+            <table border='1'>
+                <tr><th>ID</th><th>Asignatura</th><th>Nota</th><th>Fecha</th></tr>
+        """
+        
+        for cal in calificaciones:
+            html += f"""
+                <tr>
+                    <td>{cal.id}</td>
+                    <td>{cal.Asignatura}</td>
+                    <td>{cal.Nota_Obtenida}</td>
+                    <td>{cal.Fecha_Evaluacion}</td>
+                </tr>
+            """
+        
+        html += """
+            </table>
+            <br>
+            <a href='registrar/'>➕ Agregar Nueva</a>
+        </body>
+        </html>
+        """
+        
+        return HttpResponse(html)
+        
+    except Exception as e:
+        return HttpResponse(f"Error: {str(e)}")
+
+@csrf_exempt  # <-- ESTO DESACTIVA CSRF PARA ESTA VISTA
+def registrar_calificacion(request):
+    # Si enviaron formulario
+    if request.method == 'POST':
+        try:
+            # Obtener datos
+            asignatura = request.POST.get('Asignatura', '').strip()
+            nota_str = request.POST.get('Nota_Obtenida', '0')
+            fecha_str = request.POST.get('Fecha_Evaluacion', '')
+            
+            if not asignatura or not fecha_str:
+                return HttpResponse("❌ Error: Faltan datos")
+            
+            # Convertir
+            nota = float(nota_str)
+            fecha = datetime.strptime(fecha_str, '%Y-%m-%d').date()
+            
+            # Obtener usuario
+            usuario = User.objects.first()
+            if not usuario:
+                usuario = User.objects.create_user('admin', 'admin@test.com', 'admin123')
+            
+            # GUARDAR EN LA BASE DE DATOS
+            RegistroCalificacion.objects.create(
+                Asignatura=asignatura,
+                Nota_Obtenida=nota,
+                Fecha_Evaluacion=fecha,
+                Usuario_Registro=usuario
+            )
+            
+            # Redirigir
+            return redirect('listar_calificaciones')
+            
+        except Exception as e:
+            return HttpResponse(f"Error: {str(e)}<br><a href='../'>Volver</a>")
+    
+    # Mostrar formulario SIMPLE sin CSRF
+    html = """
+    <!DOCTYPE html>
+    <html>
+    <head><title>Registrar</title></head>
+    <body>
+        <h1>Registrar Calificación</h1>
+        <form method="post">
+            <input type="text" name="Asignatura" placeholder="Asignatura" required><br>
+            <input type="number" name="Nota_Obtenida" step="0.01" placeholder="Nota" required><br>
+            <input type="date" name="Fecha_Evaluacion" required><br>
+            <button type="submit">💾 Guardar</button>
+        </form>
+        <br>
+        <a href="../">← Volver</a>
+    </body>
+    </html>
+    """
+    
+    return HttpResponse(html)

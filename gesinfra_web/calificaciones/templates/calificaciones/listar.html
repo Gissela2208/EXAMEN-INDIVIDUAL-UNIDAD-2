@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Calificaciones - GESINFRA</title>
+    <style>
+        body { font-family: Arial; margin: 40px; }
+        table { border-collapse: collapse; width: 100%; margin: 20px 0; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #4CAF50; color: white; }
+        .btn { background-color: #008CBA; color: white; padding: 10px 15px; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <h1>📊 Calificaciones Registradas</h1>
+    
+    <p><strong>Total:</strong> {{ calificaciones|length }} registros</p>
+    
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Asignatura</th>
+            <th>Nota</th>
+            <th>Fecha</th>
+            <th>Usuario</th>
+        </tr>
+        {% for cal in calificaciones %}
+        <tr>
+            <td>{{ cal.id }}</td>
+            <td>{{ cal.asignatura }}</td>
+            <td>{{ cal.nota_obtenida }}</td>
+            <td>{{ cal.fecha_evaluacion }}</td>
+            <td>{{ cal.usuario_registro.username }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="5">No hay calificaciones registradas.</td>
+        </tr>
+        {% endfor %}
+    </table>
+    
+    <br>
+    <a href="registrar/" class="btn">➕ Agregar Nueva Calificación</a>
+    <br><br>
+    <a href="/admin/" class="btn">🔧 Panel de Administración</a>
+</body>
+</html>
